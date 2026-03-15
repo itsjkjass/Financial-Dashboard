@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(90deg, #0f3460, #e94560);
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(233, 69, 96, 0.3);
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .nav {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            background: rgba(15, 52, 96, 0.8);
+            padding: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav button {
+            background: transparent;
+            border: 2px solid #e94560;
+            color: #fff;
+            padding: 10px 25px;
+            margin: 5px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        .nav button:hover, .nav button.active {
+            background: #e94560;
+            transform: translateY(-2px);
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .dashboard {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        .dashboard.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #0f3460, #16213e);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 1px solid rgba(233, 69, 96, 0.2);
+        }
+        .stat-card h3 {
+            font-size: 0.9rem;
+            color: #aaa;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        .stat-card .value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #e94560;
+        }
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-top: 25px;
+        }
+        .chart-card {
+            background: linear-gradient(135deg, #0f3460, #16213e);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .chart-card h3 {
+            margin-bottom: 20px;
+            color: #e94560;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #e94560;
+            padding-bottom: 10px;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .kpi-box {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 4px solid #e94560;
+        }
+        .kpi-box .label {
+            color: #aaa;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+        .kpi-box .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        th {
+            background: #e94560;
+            font-weight: 600;
+        }
+        tr:hover {
+            background: rgba(233, 69, 96, 0.1);
+        }
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: #aaa;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Financial Analytics Dashboard</h1>
+        <p>Comprehensive Business Intelligence Report</p>
+    </div>
+    
+    <div class="nav">
+        <button class="active" onclick="showDashboard('overview')">Overview</button>
+        <button onclick="showDashboard('transactions')">Transactions</button>
+        <button onclick="showDashboard('loans')">Loan Portfolio</button>
+        <button onclick="showDashboard('credit')">Credit Cards</button>
+        <button onclick="showDashboard('investments')">Investments</button>
+    </div>
+    
+    <div class="container">
+        <!-- DASHBOARD 1: OVERVIEW -->
+        <div id="overview" class="dashboard active">
+            <h2 style="margin: 20px 0; color: #e94560;">Executive Summary</h2>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Total Customers</h3>
+                    <div class="value">5,000</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Transactions</h3>
+                    <div class="value">75,000</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Transaction Value</h3>
+                    <div class="value">$26,881,717</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Loan Portfolio</h3>
+                    <div class="value">$631,410,164</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Credit Limit</h3>
+                    <div class="value">$169,212,359</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Investment Value</h3>
+                    <div class="value">$535,676,670</div>
+                </div>
+            </div>
+            
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Customer Distribution by Segment</h3>
+                    <div class="chart-container">
+                        <canvas id="segmentChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Customer Age Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="ageChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Customer Tier Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="tierChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Credit Score Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="creditScoreChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- DASHBOARD 2: TRANSACTIONS -->
+        <div id="transactions" class="dashboard">
+            <h2 style="margin: 20px 0; color: #e94560;">Transaction Analytics</h2>
+            
+            <div class="kpi-row">
+                <div class="kpi-box">
+                    <div class="label">Total Transaction Value</div>
+                    <div class="value">$26,881,716.87</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Average Transaction</div>
+                    <div class="value">$358.42</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Total Transactions</div>
+                    <div class="value">75,000</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Active Merchants</div>
+                    <div class="value">57</div>
+                </div>
+            </div>
+            
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Spending by Category</h3>
+                    <div class="chart-container">
+                        <canvas id="txnCategoryChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Payment Methods</h3>
+                    <div class="chart-container">
+                        <canvas id="paymentChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Online vs Offline Transactions</h3>
+                    <div class="chart-container">
+                        <canvas id="onlineChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Top 10 Merchants by Spend</h3>
+                    <div class="chart-container">
+                        <canvas id="merchantChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- DASHBOARD 3: LOANS -->
+        <div id="loans" class="dashboard">
+            <h2 style="margin: 20px 0; color: #e94560;">Loan Portfolio Analysis</h2>
+            
+            <div class="kpi-row">
+                <div class="kpi-box">
+                    <div class="label">Total Loan Portfolio</div>
+                    <div class="value">$631,410,163.74</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Outstanding Amount</div>
+                    <div class="value">$390,690,671.47</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Total Loans</div>
+                    <div class="value">3,500</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Average Interest Rate</div>
+                    <div class="value">11.27%</div>
+                </div>
+            </div>
+            
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Loan Distribution by Type</h3>
+                    <div class="chart-container">
+                        <canvas id="loanTypeChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Loan Status</h3>
+                    <div class="chart-container">
+                        <canvas id="loanStatusChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card full-width">
+                    <h3>Principal vs Outstanding by Loan Type</h3>
+                    <div class="chart-container">
+                        <canvas id="loanAmountChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- DASHBOARD 4: CREDIT CARDS -->
+        <div id="credit" class="dashboard">
+            <h2 style="margin: 20px 0; color: #e94560;">Credit Card Analytics</h2>
+            
+            <div class="kpi-row">
+                <div class="kpi-box">
+                    <div class="label">Total Credit Limit</div>
+                    <div class="value">$169,212,358.57</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Outstanding Balance</div>
+                    <div class="value">$45,838,175.06</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Total Cards</div>
+                    <div class="value">6,200</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Avg Utilization</div>
+                    <div class="value">45.0%</div>
+                </div>
+            </div>
+            
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Card Type Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="cardTypeChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Card Status</h3>
+                    <div class="chart-container">
+                        <canvas id="cardStatusChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Credit Utilization Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="utilChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Credit Limit vs Balance</h3>
+                    <div class="chart-container">
+                        <canvas id="creditSummaryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- DASHBOARD 5: INVESTMENTS -->
+        <div id="investments" class="dashboard">
+            <h2 style="margin: 20px 0; color: #e94560;">Investment Portfolio Analysis</h2>
+            
+            <div class="kpi-row">
+                <div class="kpi-box">
+                    <div class="label">Total Investment Value</div>
+                    <div class="value">$535,676,669.84</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Total Invested</div>
+                    <div class="value">$465,301,127.73</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Total Investments</div>
+                    <div class="value">4,800</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="label">Avg Returns</div>
+                    <div class="value">14.85%</div>
+                </div>
+            </div>
+            
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Investment by Type</h3>
+                    <div class="chart-container">
+                        <canvas id="invTypeChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Risk Level Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="riskChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Investment Goals</h3>
+                    <div class="chart-container">
+                        <canvas id="goalChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Invested vs Current Value</h3>
+                    <div class="chart-container">
+                        <canvas id="invValueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>Generated by Financial Analytics Engine | Data Source: Financial Database</p>
+    </div>
+
+    <script>
+        // Color palette
+        const colors = ['#e94560', '#0f3460', '#533483', '#16213e', '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4'];
+        
+        // Navigation
+        function showDashboard(id) {
+            document.querySelectorAll('.dashboard').forEach(d => d.classList.remove('active'));
+            document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // Chart configurations
+        Chart.defaults.color = '#aaa';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.1)';
+        
+        // Overview Charts
+        new Chart(document.getElementById('segmentChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ["Mass Market", "Mass Affluent", "Premium", "Sub-prime"],
+                datasets: [{
+                    data: [2500, 1500, 500, 500],
+                    backgroundColor: colors
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('ageChart'), {
+            type: 'bar',
+            data: {
+                labels: ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"],
+                datasets: [{
+                    label: 'Customers',
+                    data: [633, 893, 892, 846, 850, 825],
+                    backgroundColor: '#e94560'
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('tierChart'), {
+            type: 'pie',
+            data: {
+                labels: ["Bronze", "Silver", "Gold", "Platinum", "Diamond"],
+                datasets: [{
+                    data: [1632, 1612, 1562, 104, 90],
+                    backgroundColor: colors
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('creditScoreChart'), {
+            type: 'line',
+            data: {
+                labels: ['300-400', '400-500', '500-600', '600-700', '700-800', '800-850'],
+                datasets: [{
+                    label: 'Customers',
+                    data: [(0, 70, 739, 2264, 1617, 356)],
+                    borderColor: '#e94560',
+                    backgroundColor: 'rgba(233,69,96,0.2)',
+                    fill: true
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        // Transaction Charts
+        new Chart(document.getElementById('txnCategoryChart'), {
+            type: 'bar',
+            data: {
+                labels: ["Travel", "Education", "Shopping", "Insurance", "Healthcare", "Utilities", "Grocery", "Dining", "Gas", "Entertainment"],
+                datasets: [{
+                    label: 'Amount ($)',
+                    data: [7676558.36, 7406472.64, 3846040.74, 2079539.9, 1919955.14, 1288768.48, 1171435.83, 584308.39, 487790.3, 409341.92],
+                    backgroundColor: colors
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                indexAxis: 'y'
+            }
+        });
+        
+        new Chart(document.getElementById('paymentChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ["UPI", "Bank Transfer", "Cash", "Credit Card", "Debit Card", "Other"],
+                datasets: [{
+                    data: [15085, 15049, 15043, 14912, 14891, 20],
+                    backgroundColor: colors
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('onlineChart'), {
+            type: 'pie',
+            data: {
+                labels: ["Online", "Offline"],
+                datasets: [{
+                    data: [37574, 37426],
+                    backgroundColor: ['#4ecdc4', '#e94560']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('merchantChart'), {
+            type: 'bar',
+            data: {
+                labels: ["Online Course", "Tuition Payment", "Udemy", "Coursera", "United Airlines", "Hilton", "Uber", "Lyft", "Marriott", "Airbnb"],
+                datasets: [{
+                    label: 'Amount ($)',
+                    data: [1891262.3, 1867253.98, 1826113.315, 1820514.23, 1156621.0, 1118109.55, 1113774.38, 1099052.135, 1085279.905, 1080923.365],
+                    backgroundColor: '#e94560'
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                indexAxis: 'y'
+            }
+        });
+        
+        // Loan Charts
+        new Chart(document.getElementById('loanTypeChart'), {
+            type: 'pie',
+            data: {
+                labels: ["Home Loan", "Education Loan", "Personal Loan", "Business Loan", "Car Loan"],
+                datasets: [{
+                    data: [738, 712, 702, 674, 674],
+                    backgroundColor: colors
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('loanStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ["Active", "Fully Paid", "Foreclosed", "Default"],
+                datasets: [{
+                    data: [1995, 530, 493, 482],
+                    backgroundColor: ['#4ecdc4', '#e94560', '#ff6b6b', '#96ceb4']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('loanAmountChart'), {
+            type: 'bar',
+            data: {
+                labels: ["Business Loan", "Car Loan", "Education Loan", "Home Loan", "Personal Loan"],
+                datasets: [{
+                    label: 'Principal',
+                    data: [177975939.08, 30313541.86, 39225483.5, 364827621.85, 19067577.45],
+                    backgroundColor: '#e94560'
+                }, {
+                    label: 'Outstanding',
+                    data: [109037459.07, 18871756.32, 24802025.8, 226318842.16, 11660588.12],
+                    backgroundColor: '#4ecdc4'
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        // Credit Card Charts
+        new Chart(document.getElementById('cardTypeChart'), {
+            type: 'pie',
+            data: {
+                labels: ["Visa Platinum", "American Express Gold", "American Express Platinum", "Visa Gold", "Mastercard Platinum", "Mastercard Gold"],
+                datasets: [{
+                    data: [1119, 1051, 1036, 1033, 984, 977],
+                    backgroundColor: colors
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('cardStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ["Active", "Blocked", "Closed"],
+                datasets: [{
+                    data: [3731, 1240, 1229],
+                    backgroundColor: ['#4ecdc4', '#e94560', '#ff6b6b']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('utilChart'), {
+            type: 'bar',
+            data: {
+                labels: ["0-20%", "20-40%", "40-60%", "60-80%", "80-100%"],
+                datasets: [{
+                    label: 'Cards',
+                    data: [1131, 1595, 1512, 1572, 390],
+                    backgroundColor: '#e94560'
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('creditSummaryChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Used', 'Available'],
+                datasets: [{
+                    data: [45838175.06, 123374183.50999999],
+                    backgroundColor: ['#e94560', '#4ecdc4']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        // Investment Charts
+        new Chart(document.getElementById('invTypeChart'), {
+            type: 'pie',
+            data: {
+                labels: ["Stocks", "Cryptocurrency", "Bonds", "Fixed Deposits", "Real Estate", "Gold", "Mutual Funds", "ETFs"],
+                datasets: [{
+                    data: [627, 618, 607, 607, 601, 600, 576, 564],
+                    backgroundColor: colors
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('riskChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ["Medium", "High", "Low"],
+                datasets: [{
+                    data: [1626, 1591, 1583],
+                    backgroundColor: ['#4ecdc4', '#e94560', '#ff6b6b']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        
+        new Chart(document.getElementById('goalChart'), {
+            type: 'bar',
+            data: {
+                labels: ["Marriage", "Retirement", "Child Education", "Wealth Building", "Emergency Fund", "House Purchase"],
+                datasets: [{
+                    label: 'Investments',
+                    data: [840, 840, 814, 785, 765, 756],
+                    backgroundColor: '#e94560'
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                indexAxis: 'y'
+            }
+        });
+        
+        new Chart(document.getElementById('invValueChart'), {
+            type: 'bar',
+            data: {
+                labels: ["Bonds", "Cryptocurrency", "ETFs", "Fixed Deposits", "Gold", "Mutual Funds", "Real Estate", "Stocks"],
+                datasets: [{
+                    label: 'Invested',
+                    data: [27717733.05, 15610746.85, 26481933.85, 27995523.97, 27521619.1, 25885871.89, 285883942.65, 28203756.37],
+                    backgroundColor: '#e94560'
+                }, {
+                    label: 'Current Value',
+                    data: [31038856.91, 15405401.86, 29095953.39, 30972708.44, 30665426.12, 28490247.3, 339037661.28, 30970414.54],
+                    backgroundColor: '#4ecdc4'
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    </script>
+</body>
+</html>
