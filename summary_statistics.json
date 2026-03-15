@@ -1,0 +1,13 @@
+{
+  "total_customers": 5000,
+  "total_transactions": 75000,
+  "total_loans": 3500,
+  "total_credit_cards": 6200,
+  "total_investments": 4800,
+  "total_transaction_value": 26881716.870000005,
+  "total_loan_portfolio": 631410163.74,
+  "total_credit_limit": 169212358.57,
+  "total_investment_value": 535676669.84000003,
+  "avg_credit_score": 678.9296,
+  "avg_income": 94415.57969200001
+}
